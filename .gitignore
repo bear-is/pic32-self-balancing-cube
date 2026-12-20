@@ -1,0 +1,14 @@
+# MPLAB X build output and machine-local files
+firmware/**/build/
+firmware/**/dist/
+firmware/**/debug/
+firmware/**/nbproject/private/
+firmware/**/nbproject/Makefile-local-*.mk
+firmware/**/nbproject/Makefile-genesis.properties
+*.o
+*.d
+*.hex
+*.elf
+.DS_Store
+Thumbs.db
+__pycache__/

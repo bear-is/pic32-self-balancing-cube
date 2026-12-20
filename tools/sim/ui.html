@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator · The Self Balancing Cube</title>
+<meta name="description" content="Interactive 3D simulator of the self balancing cube, running the firmware’s balancing logic and gains.">
+<meta name="theme-color" content="#0b111c">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Source Serif 4"; src: url(../assets/fonts/SourceSerif4.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(../assets/fonts/Inter.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(../assets/fonts/JetBrainsMono.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #0b111c; --panel: rgba(18, 26, 41, .86); --card: #121a29; --ink: #e8ecf3; --muted: #93a0b6; --line: #24304a;
+  --floor: #0e1522; --grid: #1c2840; --frame: #aab6c2;
+  --k1: #7b9cff; --k2: #3cc9a0; --k3: #b98af0; --wheel: #e3a74a; --bad: #ff7a5c;
+  --wa: #ef7a5f; --wb: #3cc0ad; --wc: #8593ea; --corner: #e3a74a;
+  --serif: "Source Serif 4", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view:active { cursor: grabbing; }
+button { font: 500 13px var(--sans); color: var(--ink); background: #1a2438; border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; cursor: pointer; transition: background .15s, border-color .15s; }
+button:hover { border-color: #3a4a6a; background: #1f2b42; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--k1); outline-offset: 2px; }
+
+/* top left: back link + status */
+.top { position: fixed; left: 16px; top: 14px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.back { color: var(--ink); text-decoration: none; font: 600 15px var(--serif); display: flex; align-items: center; gap: 8px; margin-right: 8px; padding: 6px 10px 6px 8px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); }
+.back:hover { border-color: #3a4a6a; }
+body.embed .back { display: none; }
+.chip { font: 500 12px var(--mono); padding: 5px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
+.chip.run { color: var(--k2); border-color: color-mix(in srgb, var(--k2) 50%, var(--line)); }
+.chip.arm { color: var(--wheel); border-color: color-mix(in srgb, var(--wheel) 50%, var(--line)); }
+
+/* top right: tilt trace */
+.plotcard { position: fixed; right: 16px; top: 56px; width: min(320px, 40vw); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 6px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.plotcard canvas { width: 100%; height: 110px; display: block; }
+.lbl { display: flex; align-items: center; gap: 6px; font: 600 11.5px var(--sans); color: var(--muted); letter-spacing: .02em; }
+
+/* bottom dock */
+.dock { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .6); }
+.caption { font: 400 16px/1.35 var(--serif); min-height: 1.35em; }
+.caption b { font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; padding: 8px 12px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.seg.spots button { border-bottom: 3px solid transparent; }
+.seg.spots button.on { background: #24304a; color: var(--ink); border-bottom-color: var(--c); }
+.spacer { flex: 1; }
+#bTour.on { background: var(--wheel); border-color: var(--wheel); color: #1a1205; }
+
+/* wheel meters */
+.meters { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 6px 10px; align-items: center; }
+.meter { position: relative; height: 8px; border-radius: 4px; background: #1a2438; overflow: hidden; }
+.meter i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--c); border-radius: 4px; }
+.meter::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line); }
+.mlab { font: 500 11px var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+
+/* gains */
+details.gains { border-top: 1px solid var(--line); padding-top: 8px; }
+details.gains summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 600 13px var(--sans); color: var(--muted); }
+details.gains summary::-webkit-details-marker { display: none; }
+details.gains summary::before { content: "+"; font: 600 14px/1 var(--mono); width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: #1a2438; color: var(--ink); }
+details.gains[open] summary::before { content: "–"; }
+.law { font: 500 15px var(--serif); margin: 8px 0 4px; }
+.law .k1 { color: var(--k1); } .law .k2 { color: var(--k2); } .law .k3 { color: var(--k3); }
+.sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sliders label { display: grid; gap: 2px; font: 600 12px var(--mono); }
+.sliders label span { display: flex; align-items: center; gap: 6px; }
+.sliders output { margin-left: auto; }
+.sliders output { font-weight: 400; color: var(--ink); }
+input[type=range] { width: 100%; accent-color: var(--c); }
+.note { font-size: 12px; color: var(--muted); }
+
+/* the little (i) buttons */
+.info { all: unset; cursor: help; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.3px solid currentColor; color: var(--muted); font: italic 600 10.5px/1 var(--serif); flex: none; }
+.info:hover, .info:focus-visible { color: var(--ink); }
+.info:focus-visible { outline: 2px solid var(--k1); outline-offset: 2px; }
+#tip { position: fixed; z-index: 10; max-width: 260px; padding: 9px 12px; border-radius: 10px; background: #f3f5f9; color: #141c2b; font: 13px/1.45 var(--sans); box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .6); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+#tip.show { opacity: 1; transform: none; }
+
+.hint { position: fixed; left: 16px; bottom: 16px; font: 12px var(--mono); color: var(--muted); pointer-events: none; }
+@media (max-width: 1240px) { .hint { display: none; } }
+body.embed .hint { display: none; }
+@media (max-width: 640px) {
+  .plotcard { top: auto; bottom: auto; right: 12px; top: 52px; width: 46vw; padding: 6px 8px 4px; }
+  .plotcard { display: none; }
+  .chip.opt { display: none; }
+  .dock { bottom: 8px; padding: 10px; gap: 8px; }
+  .caption { font-size: 14.5px; }
+  .seg button { padding: 7px 9px; }
+  .sliders { grid-template-columns: 1fr; gap: 6px; }
+  .mlab span + span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the cube. Drag to orbit."></canvas>
+
+<div class="top">
+  <a class="back" href="../#sim" target="_top" aria-label="Back to the website">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="17" r="2.4" fill="#e3a74a"/></svg>
+    Simulator
+  </a>
+  <span class="chip" id="hState">ARMED</span>
+  <span class="chip" id="hSpot">edge A</span>
+  <span class="chip opt" id="hErr">0.0°</span>
+</div>
+
+<div class="plotcard">
+  <div class="lbl">Tilt error <button class="info" type="button" data-tip="How far the cube is from its balance point, in degrees, over the last 8 seconds. A tuned controller keeps it wobbling gently around 0.">i</button></div>
+  <canvas id="plot" aria-label="Tilt error over the last 8 seconds"></canvas>
+</div>
+
+<div class="dock">
+  <div class="caption" id="caption" aria-live="polite">Loading the cube…</div>
+
+  <div class="row">
+    <div class="seg spots" role="group" aria-label="Balance spot">
+      <button id="s0" style="--c: var(--wa)">Edge A</button>
+      <button id="s1" style="--c: var(--wb)">Edge B</button>
+      <button id="s2" style="--c: var(--wc)">Edge C</button>
+      <button id="s3" style="--c: var(--corner)">Corner</button>
+    </div>
+    <button class="info" type="button" data-tip="Places the cube near that balance spot and lets go. On an edge it can only tip one way, so one wheel does the work. On the corner it can tip any way, so all three wheels work together.">i</button>
+    <span class="spacer"></span>
+    <button id="bTour" type="button">Auto tour</button>
+  </div>
+
+  <div class="row">
+    <button id="bPokeL" type="button" aria-label="Poke it one way">◀ Poke</button>
+    <button id="bPokeR" type="button" aria-label="Poke it the other way">Poke ▶</button>
+    <button class="info" type="button" data-tip="A quick knock (30°/s). Watch the wheel spin up to catch it, then slow back down.">i</button>
+    <span class="spacer"></span>
+    <div class="seg" role="group" aria-label="Speed">
+      <button data-speed="1" class="on">1×</button><button data-speed="0.5">½×</button><button data-speed="0.25">¼×</button>
+    </div>
+    <button class="info" type="button" data-tip="Slow motion. The cube corrects itself every 10 ms, which is easier to follow at ¼ speed.">i</button>
+    <button id="bPause" type="button">Pause</button>
+  </div>
+
+  <div class="meters" aria-label="Wheel speeds">
+    <span class="lbl">Wheel speed <button class="info" type="button" data-tip="How fast each wheel spins, from full speed one way to full speed the other. Every push speeds a wheel up; K3 slowly brings it back toward the middle so there is always push left.">i</button></span>
+    <div><div class="mlab"><span>A</span><span id="r0">0</span></div><div class="meter" style="--c: var(--wa)"><i id="m0"></i></div></div>
+    <div><div class="mlab"><span>B</span><span id="r1">0</span></div><div class="meter" style="--c: var(--wb)"><i id="m1"></i></div></div>
+    <div><div class="mlab"><span>C</span><span id="r2">0</span></div><div class="meter" style="--c: var(--wc)"><i id="m2"></i></div></div>
+  </div>
+
+  <details class="gains">
+    <summary>Tune the gains <span class="note" id="gMode">(edges)</span></summary>
+    <div class="law">Speed = <span class="k1">K1·error</span> + <span class="k2">K2·Δerror</span> + <span class="k3">K3·wheel speed</span></div>
+    <div class="sliders">
+      <label style="--c: var(--k1)"><span>K1 <button class="info" type="button" data-tip="Pushes back against gravity. Too low and gravity wins; set a bit strong so it overshoots.">i</button> <output id="o1"></output></span><input type="range" id="g1"></label>
+      <label style="--c: var(--k2)"><span>K2 <button class="info" type="button" data-tip="Pushes against how fast the error is changing, like a shock absorber, so the swing dies out.">i</button> <output id="o2"></output></span><input type="range" id="g2"></label>
+      <label style="--c: var(--k3)"><span>K3 <button class="info" type="button" data-tip="Slows the wheel back down. Too low and the wheel speeds up until it runs out of push, then the cube falls.">i</button> <output id="o3"></output></span><input type="range" id="g3"></label>
+    </div>
+    <div class="row" style="margin-top:6px"><span class="note">Changes apply right away.</span><span class="spacer"></span><button id="bReset" type="button">Reset gains</button></div>
+  </details>
+</div>
+
+<div class="hint">Drag to orbit · scroll or pinch to zoom</div>
+<div id="tip" role="tooltip"></div>
+
+<script src="three.min.js"></script>
+<script src="parts.js"></script>
+<script src="core.js"></script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Self Balancing Cube · PIC32 reaction-wheel cube</title>
+<meta name="description" content="A cube that balances on its edges and on its corner with three reaction wheels, a PIC32 microcontroller and a 10 ms control loop.">
+<meta property="og:title" content="The Self Balancing Cube">
+<meta property="og:description" content="PIC32 · three reaction wheels · 10 ms control loop. Balances on its edges and on its corner.">
+<meta property="og:image" content="assets/img/3d_corner_balancing.webp">
+<meta name="theme-color" content="#0b111c">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/SourceSerif4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Back to top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 10l12 7 12-7M16 17v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="17" r="2.4" fill="#e3a74a"/></svg>
+    <span>Self Balancing Cube</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#idea">How it works</a>
+    <a href="#tuning">Tuning</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#sim">Simulator</a>
+  </nav>
+  <a class="gh" href="https://github.com/bear-is/pic32-self-balancing-cube" aria-label="Source code on GitHub">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    <span>Source</span>
+  </a>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <p class="kicker">PIC32 <i>·</i> three reaction wheels <i>·</i> 10 ms control loop</p>
+    <h1>The Self Balancing Cube</h1>
+    <p class="lead">A 3D-printed cube that stands on one edge, or on a single corner, by spinning flywheels inside it.</p>
+    <div class="cta">
+      <a class="btn primary" href="#sim">Try the simulator</a>
+      <a class="btn" href="https://github.com/bear-is/pic32-self-balancing-cube">Source on GitHub</a>
+    </div>
+  </div>
+  <figure class="hero-art">
+    <div class="hero-cube"><!--svg 01b_cube_hero_transparent.svg viewbox=30,-10,940,1070--></div>
+  </figure>
+</section>
+
+<section class="numbers" aria-label="By the numbers">
+  <div><b>152&nbsp;mm</b><span>cube</span></div>
+  <div><b>≈1.2&nbsp;kg</b><span>mass (estimated)</span></div>
+  <div><b>10&nbsp;ms</b><span>control loop</span></div>
+  <div><b>4</b><span>balance spots</span></div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="band">
+  <div class="wrap">
+    <h2>It balances, on an edge and on the corner</h2>
+    <div class="results two">
+      <div class="photo-pair">
+        <figure class="photo">
+          <img src="assets/img/photo_corner.webp" alt="The cube balancing on its corner on a table, a hand just letting go of it" loading="lazy" width="960" height="1200">
+          <figcaption>On the corner.</figcaption>
+        </figure>
+        <figure class="photo">
+          <img src="assets/img/photo_edge.webp" alt="The cube balancing on one edge on a table, with two hands ready to catch it" loading="lazy" width="960" height="1200">
+          <figcaption>On an edge.</figcaption>
+        </figure>
+      </div>
+      <ul class="checks">
+        <li><b>All three edges</b>, one wheel each.</li>
+        <li><b>The corner</b>, with all three wheels.</li>
+        <li><b>A tilted surface:</b> lifted onto one, it stayed balanced until it lost friction.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="idea" class="wrap">
+  <h2>Spin the wheel one way, the cube turns the other way</h2>
+  <div class="split">
+    <div class="fig"><!--svg 04_reaction_wheel_principle.svg notitle viewbox=320,240,1320,790--></div>
+    <div>
+      <p>Newton’s third law: torquing the wheel one direction puts an equal and opposite torque on the cube. Speed the wheel up at the right moments and that torque cancels gravity’s pull.</p>
+      <p class="muted">On an edge the cube can only tip one way, so one wheel does the work. On the corner it can tip any way, so all three work together.</p>
+    </div>
+  </div>
+</section>
+
+<section id="control" class="band grid-bg">
+  <div class="wrap">
+    <h2>How the control law works</h2>
+    <p class="law" aria-label="Speed equals K1 times error plus K2 times change in error plus K3 times wheel speed">
+      Speed = <span class="k1" data-k="1">K<sub>1</sub>·error</span> + <span class="k2" data-k="2">K<sub>2</sub>·Δerror</span> + <span class="k3" data-k="3">K<sub>3</sub>·wheel speed</span>
+    </p>
+    <div class="terms">
+      <article class="term k1" data-k="1">
+        <div class="fig"><!--svg 19a_term1_K1_error_diagram_only.svg--></div>
+        <h3>K<sub>1</sub> · error</h3>
+        <p>Pushes back against gravity. Matching gravity exactly is impossible, so K1 is set a bit strong: it overshoots and swings.</p>
+      </article>
+      <article class="term k2" data-k="2">
+        <div class="fig"><!--svg 19b_term2_K2_change_in_error_diagram_only.svg--></div>
+        <h3>K<sub>2</sub> · Δerror</h3>
+        <p>Pushes against how fast the error is changing, like a shock absorber, so the swing dies out.</p>
+      </article>
+      <article class="term k3" data-k="3">
+        <div class="fig"><!--svg 19c_term3_K3_wheel_speed_diagram_only.svg--></div>
+        <h3>K<sub>3</sub> · wheel speed</h3>
+        <p>Every push leaves the wheel spinning faster. K3 gently slows it back down, so there is always push left for the next lean.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="loop" class="wrap">
+  <h2>Every 10 milliseconds</h2>
+  <div class="fig arch"><!--svg firmware_architecture.svg notitle viewbox=60,140,1860,800--></div>
+  <ol class="steps">
+    <li>Read the IMU and work out which way is <b>up</b>.</li>
+    <li>Pick the <b>nearest balance spot</b>: an edge or the corner.</li>
+    <li>How far it is from that spot is the <b>error</b>.</li>
+    <li>Run the <b>control law</b> and set the motors.</li>
+  </ol>
+</section>
+
+<!-- TUNING -->
+<section id="tuning" class="band">
+  <div class="wrap">
+    <h2>Tuning the gains on the real cube</h2>
+    <p class="muted">Edge angle error, recorded on the cube over Bluetooth. The single-sample spikes near 7&nbsp;s are logging glitches.</p>
+    <div class="tabs" role="tablist" aria-label="Tuning runs">
+      <button role="tab" aria-selected="true" aria-controls="run1" id="tab1">Lower K1</button>
+      <button role="tab" aria-selected="false" aria-controls="run2" id="tab2" tabindex="-1">Too little K3</button>
+      <button role="tab" aria-selected="false" aria-controls="run3" id="tab3" tabindex="-1">Tuned</button>
+    </div>
+    <figure class="run" id="run1" role="tabpanel" aria-labelledby="tab1">
+      <img src="assets/img/tuning_1_not_enough_K1.png" alt="Edge angle error with K1 = 100: wobbles, then falls at about 17 seconds" loading="lazy" width="1865" height="535">
+      <figcaption><span class="gains">K1 100 · K2 10.5 · K3 0.006</span>It wobbles, but gravity wins. Falls over at about 17&nbsp;s. (K3 was lower in this run too.)</figcaption>
+    </figure>
+    <figure class="run" id="run2" role="tabpanel" aria-labelledby="tab2" hidden>
+      <img src="assets/img/tuning_2_too_little_K3.png" alt="Edge angle error with K3 = 0.001: holds, then drifts and falls at about 12 seconds" loading="lazy" width="1800" height="628">
+      <figcaption><span class="gains">K1 160 · K2 10.5 · K3 0.001</span>Holds, then slowly drifts as the wheel speeds up. Falls at about 12&nbsp;s.</figcaption>
+    </figure>
+    <figure class="run" id="run3" role="tabpanel" aria-labelledby="tab3" hidden>
+      <img src="assets/img/tuning_3_tuned.png" alt="Edge angle error with the tuned gains: gentle oscillation around the target for the full 30 seconds" loading="lazy" width="1865" height="520">
+      <figcaption><span class="gains">K1 160 · K2 10.5 · K3 0.016</span>Tuned: a gentle back-and-forth around the target for the full 30&nbsp;s run.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- HARDWARE -->
+<section id="hardware" class="wrap">
+  <h2>What’s inside</h2>
+  <div class="split">
+    <div>
+      <ul class="parts">
+        <li><b>PIC32MZ EF Starter Kit</b><span>runs the 10 ms loop</span></li>
+        <li><b>LSM6DSO IMU</b><span>accelerometer + gyro</span></li>
+        <li><b>3× Nidec 24H motors</b><span>spin the 126 mm flywheels</span></li>
+        <li><b>Bluefruit LE SPI Friend</b><span>Bluetooth tuning from a phone or laptop</span></li>
+        <li><b>3S LiPo + LM7805</b><span>11.1 V for the motors, 5 V for the electronics; motors cut off below 9.9 V</span></li>
+      </ul>
+      <button class="btn small zoom" type="button" data-full="assets/img/cube_wiring_diagram.webp" data-alt="Wiring diagram of the IMU, Bluefruit, motors, regulator and battery sense on the starter kit">View the wiring diagram</button>
+    </div>
+    <figure class="photo">
+      <img src="assets/img/photo_build.webp" alt="The 3D printed cube frame half assembled on a workbench, with wires and the flywheels" loading="lazy" width="1050" height="1400">
+      <figcaption>Mid-build.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- SPACE -->
+<section id="space" class="band">
+  <div class="wrap split">
+    <figure class="photo">
+      <img src="assets/img/europa_clipper_reaction_wheels.webp" alt="The four reaction wheels on NASA's Europa Clipper spacecraft, seen from below" loading="lazy">
+      <figcaption>Europa Clipper’s four reaction wheels. Image: NASA/JPL-Caltech.</figcaption>
+    </figure>
+    <div>
+      <h2>Same idea in space</h2>
+      <p>Spacecraft use reaction wheels to rotate and point in any direction: Europa Clipper, and the Hubble, James Webb and Kepler space telescopes. They run on electricity from solar panels instead of fuel, and they can point very precisely.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SIM -->
+<section id="sim" class="wrap">
+  <h2>Poke it yourself</h2>
+  <p class="muted">A 3D model of the cube running the firmware’s balancing logic and gains. Pick a spot, poke it, and play with the gains.</p>
+  <div class="simframe" id="simframe">
+    <button class="simstart" type="button" id="simstart">
+      <img src="assets/img/sim_poster.webp" alt="" loading="lazy">
+      <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Start the simulator</span>
+    </button>
+  </div>
+  <p class="small muted"><a href="sim/">Open it full screen</a></p>
+</section>
+
+<!-- RENDERS -->
+<section class="wrap spots">
+  <h2>The four balance spots</h2>
+  <div class="renders">
+    <figure class="render"><img src="assets/img/3d_edge_A_balancing.webp" alt="Simulated cube balancing on edge A" loading="lazy" width="800" height="800"><span>Edge A</span></figure>
+    <figure class="render"><img src="assets/img/3d_edge_B_balancing.webp" alt="Simulated cube balancing on edge B" loading="lazy" width="800" height="800"><span>Edge B</span></figure>
+    <figure class="render"><img src="assets/img/3d_edge_C_balancing.webp" alt="Simulated cube balancing on edge C" loading="lazy" width="800" height="800"><span>Edge C</span></figure>
+    <figure class="render"><img src="assets/img/3d_corner_balancing.webp" alt="Simulated cube balancing on its corner" loading="lazy" width="800" height="800"><span>Corner</span></figure>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="brand-foot">The Self Balancing Cube</p>
+      <p class="muted small">A microprocessors course project.</p>
+    </div>
+    <div>
+      <p class="small">Frame, parts and control idea from <a href="https://github.com/remrc/Self-Balancing-Cube">remrc’s Self-Balancing-Cube</a>. Thanks for sharing it! The PIC32 firmware is our own implementation, released into the public domain (<a href="https://github.com/bear-is/pic32-self-balancing-cube/blob/main/LICENSE">Unlicense</a>).</p>
+      <p class="small muted">Inspired by the Cubli from ETH Zurich. Built with MPLAB X, XC32, Claude and Gemini. Spacecraft photo: NASA/JPL-Caltech. Wiring part art: SparkFun (CC BY-SA 4.0), Adafruit (CC BY-SA 3.0). Fonts: Source Serif 4, Inter, JetBrains Mono (SIL OFL). Simulator: three.js (MIT).</p>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" hidden><button type="button" aria-label="Close">×</button><img alt=""></div>
+<script src="assets/main.js" defer></script>
+</body>
+</html>
